@@ -14,6 +14,9 @@ extern uint vectors[];  // in vectors.S: array of 256 entry pointers
 struct spinlock tickslock;
 uint ticks;
 
+// 新增声明：惰性分配需要用到 mappages
+int mappages(pde_t *pgdir, void *va, uint size, uint pa, int perm);
+
 void
 tvinit(void)
 {
@@ -55,6 +58,25 @@ trap(struct trapframe *tf)
       release(&tickslock);
     }
     lapiceoi();
+
+    //新增代码：进程定时器处理
+    // 只在用户态中断时处理
+    if(myproc() != 0 && (tf->cs & 3) == 3) {
+      
+        // 如果倒计时大于0，递减
+        if(myproc()->alarmticks > 0) {
+            myproc()->alarmticks--;
+        }
+        
+        // 倒计时到0
+        if(myproc()->alarmticks == 0) {
+            // 直接在屏幕上打印 alarm!
+            cprintf("alarm!\n");
+            
+            // 重置倒计时
+            myproc()->alarmticks = myproc()->alarminterval;
+        }
+    }
     break;
   case T_IRQ0 + IRQ_IDE:
     ideintr();
@@ -77,6 +99,30 @@ trap(struct trapframe *tf)
             cpuid(), tf->cs, tf->eip);
     lapiceoi();
     break;
+
+  // ========== 实验四新增：惰性页分配 ==========
+  case T_PGFLT:
+    {
+      uint va = PGROUNDDOWN(rcr2());  // 获取缺页地址，向下取整到页边界
+      char *mem = kalloc();            // 分配一页物理内存
+      if(mem == 0) {
+        cprintf("allocuvm out of memory\n");
+        myproc()->killed = 1;
+        break;
+      }
+      memset(mem, 0, PGSIZE);          // 清零页面
+      
+      // 将物理页映射到缺页的虚拟地址
+      if(mappages(myproc()->pgdir, (char*)va, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0) {
+        cprintf("mappages failed\n");
+        kfree(mem);
+        myproc()->killed = 1;
+        break;
+      }
+      
+      break;
+    }
+  // ========== 实验四结束 ==========
 
   //PAGEBREAK: 13
   default:

@@ -49,6 +49,9 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+  int alarminterval;           //定时器间隔
+  void  *alarmhandler;      //定时器处理函数
+  int alarmticks;             //定时器剩余时间
 };
 
 // Process memory is laid out contiguously, low addresses first:

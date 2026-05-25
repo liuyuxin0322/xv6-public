@@ -51,8 +51,7 @@ sys_sbrk(void)
   if(argint(0, &n) < 0)
     return -1;
   addr = myproc()->sz;
-  if(growproc(n) < 0)
-    return -1;
+  myproc()->sz += n;    // 只增加大小，不分配物理内存
   return addr;
 }
 
@@ -88,4 +87,38 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+int
+sys_date(void)
+{
+  struct rtcdate *r;
+
+  //获取用户传入的指针参数
+  if(argptr(0, (char**)&r,sizeof(struct rtcdate)) < 0){
+    return -1;
+  }
+
+  //调用cmostime读取时间
+  cmostime(r);
+
+  return 0;
+}
+
+int
+sys_alarm(void)
+{
+  int ticks;
+  void (*handler)();
+
+  if(argint(0, &ticks) < 0)
+    return -1;
+  if(argptr(1, (char**)&handler, sizeof(handler)) < 0)
+    return -1;
+  
+  myproc()->alarminterval = ticks;
+  myproc()->alarmticks = ticks;
+ 
+  
+  return 0;
 }
