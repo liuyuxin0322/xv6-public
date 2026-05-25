@@ -1,3 +1,45 @@
+# xv6 - MIT 6.828 操作系统实验
+
+> 本项目基于 MIT 6.828 课程的 xv6 教学操作系统，完成了三个内核实验。
+
+## 项目简介
+
+xv6 是 MIT 开发的一个基于 x86 架构的简化 Unix V6 操作系统，用于操作系统课程教学。我在该课程实验中，为 xv6 内核添加了以下功能：
+
+## 完成的实验
+
+### 实验一：System Call Tracing & Date 系统调用
+- 修改 `syscall()` 函数，在内核中实现系统调用追踪，打印每次系统调用的名称和返回值
+- 新增 `date` 系统调用，通过 `cmostime()` 读取硬件实时时钟，返回当前 UTC 时间
+- 创建了用户级程序 `date.c`，可在 xv6 shell 中直接运行
+
+### 实验二：CPU Alarm 系统调用
+- 新增 `alarm(interval, handler)` 系统调用，允许进程设置周期性闹钟
+- 修改 `trap.c` 中的时钟中断处理，在每次 timer interrupt 时检查并触发 alarm
+- 在 `struct proc` 中添加新字段，追踪 alarm 间隔和剩余 ticks
+- 实现 handler 调用后自动恢复进程原执行流
+
+### 实验三：Lazy Page Allocation（惰性页分配）
+- 修改 `sys_sbrk()`，删除实际的物理内存分配，仅增加进程虚拟内存大小
+- 在 `trap.c` 中添加页错误处理代码，当进程首次访问未分配的页时，动态分配物理内存
+- 理解并实现了现代操作系统中按需分页的核心机制
+
+## 技术栈
+
+- **编程语言**：C、x86 汇编
+- **运行环境**：QEMU 模拟器
+- **构建工具**：Makefile、GCC 交叉编译工具链
+- **版本控制**：Git & GitHub
+
+## 实验环境
+
+- 操作系统：Linux (WSL)
+- 模拟器：QEMU
+- 编译器：i386-jos-elf-gcc
+
+---
+
+以下是原项目 README：
 NOTE: we have stopped maintaining the x86 version of xv6, and switched
 our efforts to the RISC-V version
 (https://github.com/mit-pdos/xv6-riscv.git)
